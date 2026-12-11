@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مشاهدة المحتوى</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { font-family: sans-serif; background-color: #121212; color: white; text-align: center; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; }
+        .content-box { display: none; width: 100%; max-width: 400px; }
+        .allow-btn { padding: 15px 40px; font-size: 18px; font-weight: bold; color: white; background-color: #0088cc; border: none; border-radius: 30px; cursor: pointer; }
+        iframe { width: 100%; height: 500px; border: none; border-radius: 10px; }
+        img { width: 100%; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="startScreen">
+        <h2>🔒 محتوى محمي</h2>
+        <p>يجب الموافقة على المشاهدة لعرض المحتوى.</p>
+        <button id="allowBtn" class="allow-btn">سماح / مشاهدة</button>
+    </div>
+    <div id="contentScreen" class="content-box"></div>
+    <script>
+        Telegram.WebApp.ready();
+        Telegram.WebApp.expand();
+        const urlParams = new URLSearchParams(window.location.search);
+        const type = urlParams.get('type');
+        const data = urlParams.get('data');
+        document.getElementById('allowBtn').addEventListener('click', () => {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('contentScreen').style.display = 'block';
+            if (type === 'video') {
+                document.getElementById('contentScreen').innerHTML = `<h3>🎬 جاري فتح الفيديو...</h3><p>سيتم تحويلك للرابط الأصلي الآن.</p>`;
+                Telegram.WebApp.sendData(JSON.stringify({ status: "watched", type: "video" }));
+                setTimeout(() => { window.location.href = decodeURIComponent(data); }, 1500);
+            } else if (type === 'photo') {
+                document.getElementById('contentScreen').innerHTML = `<img src="${decodeURIComponent(data)}" alt="الصورة">`;
+                Telegram.WebApp.sendData(JSON.stringify({ status: "watched", type: "photo" }));
+            }
+        });
+    </script>
+</body>
+</html>

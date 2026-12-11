@@ -30,10 +30,17 @@
             document.getElementById('startScreen').style.display = 'none';
             document.getElementById('contentScreen').style.display = 'block';
             if (type === 'video') {
-                document.getElementById('contentScreen').innerHTML = `<h3>🎬 جاري فتح الفيديو...</h3><p>سيتم تحويلك للرابط الأصلي الآن.</p>`;
-                Telegram.WebApp.sendData(JSON.stringify({ status: "watched", type: "video" }));
-                setTimeout(() => { window.location.href = decodeURIComponent(data); }, 1500);
-            } else if (type === 'photo') {
+    document.getElementById('contentScreen').innerHTML = `<h3>🎬 جاري فتح الفيديو...</h3><p>سيتم تحويلك للرابط الأصلي الآن.</p>`;
+    
+    // إرسال الإشارة للبوت
+    Telegram.WebApp.sendData(JSON.stringify({ status: "watched", type: "video" }));
+    
+    // الانتظار ثانيتين لضمان وصول الإشارة، ثم فتح الرابط
+    setTimeout(() => { 
+        window.location.href = decodeURIComponent(data); 
+    }, 2000); 
+} else if (type === 'photo') {
+    // ... (اترك كود الصورة كما هو)
                 document.getElementById('contentScreen').innerHTML = `<img src="${decodeURIComponent(data)}" alt="الصورة">`;
                 Telegram.WebApp.sendData(JSON.stringify({ status: "watched", type: "photo" }));
             }
